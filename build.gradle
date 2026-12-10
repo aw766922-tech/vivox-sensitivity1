@@ -1,0 +1,60 @@
+plugins { id 'com.android.application' version '8.5.2' }
+
+// رابط تطبيقك يُقرأ من ملف app_url.txt (غيّره هناك فقط)
+def appUrl = file('app_url.txt').text.readLines().collect { it.trim() }.find { it.startsWith('https://') } ?: ''
+if (appUrl.isEmpty() || appUrl.contains('YOUR-SITE')) {
+    throw new GradleException('افتح الملف app_url.txt وضع رابط تطبيقك (pages.dev) بدل الرابط الموجود')
+}
+def appHost = appUrl.replaceFirst('^https://', '').split('/')[0]
+
+android {
+    namespace 'com.vivox.sensi'
+    compileSdk 34
+    defaultConfig {
+        applicationId 'com.vivox.sensi'
+        minSdk 24
+        targetSdk 34
+        versionCode 1
+        versionName '1.0'
+        manifestPlaceholders = [appUrl: appUrl, appHost: appHost]
+        resValue 'string', 'asset_statements', '[{\\"relation\\":[\\"delegate_permission/common.handle_all_urls\\"],\\"target\\":{\\"namespace\\":\\"web\\",\\"site\\":\\"https://' + appHost + '\\"}}]'
+        resValue 'color', 'colorPrimary', '#050816'
+    }
+    signingConfigs {
+        release {
+            storeFile file('vivox.p12')
+            storePassword 'vivox2026'
+            keyAlias 'vivox'
+            keyPassword 'vivox2026'
+            storeType 'pkcs12'
+        }
+    }
+    buildTypes {
+        release {
+            signingConfig signingConfigs.release
+            minifyEnabled false
+        }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    sourceSets {
+        main {
+            manifest.srcFile 'AndroidManifest.xml'
+            res.srcDirs = ["$buildDir/gen/res"]
+        }
+    }
+}
+
+dependencies {
+    implementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.5.0'
+}
+
+// ملفات الأيقونات تُرتَّب تلقائيا (حتى ترفع كل الملفات في مجلد واحد من الجوال)
+tasks.register('genRes', Copy) {
+    from('ic_launcher.png') { into 'mipmap-xxxhdpi' }
+    from('ic_notification_icon.png') { into 'drawable-xxhdpi' }
+    into "$buildDir/gen/res"
+}
+tasks.configureEach { t -> if (t.name == 'preBuild') { t.dependsOn('genRes') } }

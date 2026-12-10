@@ -9,7 +9,6 @@ on:
 jobs:
   build-apk:
     runs-on: ubuntu-latest
-
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -24,6 +23,9 @@ jobs:
         with:
           distribution: "temurin"
           java-version: "17"
+
+      - name: Remove conflicting SDK tools
+        run: rm -rf /usr/local/lib/android/sdk/cmdline-tools/latest
 
       - name: Setup Android SDK
         uses: android-actions/setup-android@v3
